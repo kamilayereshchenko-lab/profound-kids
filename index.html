@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Profound Kids</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap');
+html,body{ margin:0; padding:0; }
+:root{
+  --paper:#FFFFFF; --mist:#F3F7FC; --ink:#10131A;
+  --cobalt:#1D4ED8; --sky:#7EB6FF; --ice:#DCEBFF; --danger:#C4361F;
+}
+*{box-sizing:border-box;}
+.pk-root{
+  font-family:'Inter',sans-serif; color:var(--ink); background:var(--paper);
+  min-height:100vh; width:100%; -webkit-font-smoothing:antialiased;
+}
+.pk-root h1,.pk-root h2,.pk-root h3,.pk-code{ font-family:'Space Grotesk',sans-serif; }
+.pk-mono{ font-family:'IBM Plex Mono',monospace; }
+.pk-shell{ max-width:960px; margin:0 auto; padding:32px 24px 80px; }
+.pk-top{ display:flex; align-items:center; justify-content:space-between; margin-bottom:36px; }
+.pk-logo{ display:flex; align-items:center; gap:10px; }
+.pk-logo-mark{ width:28px;height:28px; border:2px solid var(--ink); position:relative; flex:none; }
+.pk-logo-mark::after{ content:""; position:absolute; inset:5px; background:var(--cobalt); }
+.pk-logo-text{ font-size:16px; font-weight:600; letter-spacing:.01em; }
+.pk-logo-text b{ color:var(--cobalt); }
+.pk-tag{ font-size:11px; color:#5b6472; text-transform:uppercase; letter-spacing:.08em; }
+.pk-btn{
+  font-family:'Inter',sans-serif; font-weight:600; font-size:14px; border-radius:8px;
+  padding:11px 18px; border:1.5px solid var(--ink); background:var(--paper); color:var(--ink);
+  cursor:pointer; transition:all .15s ease; display:inline-flex; align-items:center; gap:8px;
+}
+.pk-btn:hover{ background:var(--ink); color:var(--paper); }
+.pk-btn.primary{ background:var(--cobalt); border-color:var(--cobalt); color:#fff; }
+.pk-btn.primary:hover{ background:#173fb0; border-color:#173fb0; }
+.pk-btn.ghost{ border-color:transparent; }
+.pk-btn.ghost:hover{ background:var(--mist); color:var(--ink); }
+.pk-btn:disabled{ opacity:.4; cursor:not-allowed; }
+.pk-btn:disabled:hover{ background:var(--paper); color:var(--ink); }
+.pk-card{
+  background:var(--paper); border:1.5px solid var(--ink); border-radius:12px; padding:24px;
+}
+.pk-card.soft{ border-color:#E1E6ED; }
+.pk-input{
+  width:100%; padding:12px 14px; border:1.5px solid #C9D3DF; border-radius:8px;
+  font-family:'Inter',sans-serif; font-size:14px; background:var(--paper); color:var(--ink);
+}
+.pk-input:focus{ outline:none; border-color:var(--cobalt); box-shadow:0 0 0 3px var(--ice); }
+.pk-label{ font-size:12px; font-weight:600; color:#5b6472; text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px; display:block; }
+.pk-field{ margin-bottom:16px; }
+
+.pk-keycard{
+  position:relative; border:1.5px solid var(--ink); border-radius:14px; background:var(--mist);
+  padding:22px 26px 22px 34px; display:flex; align-items:center; justify-content:space-between; gap:18px;
+  overflow:hidden;
+}
+.pk-keycard::before{
+  content:""; position:absolute; left:-11px; top:50%; transform:translateY(-50%);
+  width:22px; height:22px; border-radius:50%; background:var(--paper); border:1.5px solid var(--ink);
+}
+.pk-keycard-dash{
+  position:absolute; left:14px; top:8px; bottom:8px; width:0;
+  border-left:2px dashed #B9C6D6;
+}
+.pk-keycard-code{ font-size:30px; font-weight:600; letter-spacing:.14em; color:var(--cobalt); }
+.pk-keycard-label{ font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:#5b6472; margin-bottom:4px; }
+
+.pk-role-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:28px; }
+@media(max-width:620px){ .pk-role-grid{ grid-template-columns:1fr; } }
+.pk-role-card{
+  border:1.5px solid var(--ink); border-radius:14px; padding:28px; cursor:pointer; text-align:left;
+  background:var(--paper); transition:all .15s ease;
+}
+.pk-role-card:hover{ background:var(--mist); transform:translateY(-2px); }
+.pk-role-icon{ width:40px; height:40px; border-radius:10px; background:var(--ice); display:flex; align-items:center; justify-content:center; margin-bottom:14px; font-size:18px; }
+
+.pk-steptrack{ display:flex; gap:6px; margin-bottom:28px; }
+.pk-step{ flex:1; height:4px; border-radius:2px; background:#E1E6ED; }
+.pk-step.done{ background:var(--cobalt); }
+.pk-step.current{ background:var(--sky); }
+
+.pk-qopt{
+  display:flex; align-items:center; gap:12px; border:1.5px solid #C9D3DF; border-radius:9px;
+  padding:13px 15px; margin-bottom:10px; cursor:pointer; font-size:14px; transition:all .12s ease;
+}
+.pk-qopt:hover{ border-color:var(--cobalt); }
+.pk-qopt.selected{ border-color:var(--cobalt); background:var(--ice); }
+.pk-qopt.correct{ border-color:#1D8A47; background:#E7F6ED; }
+.pk-qopt.incorrect{ border-color:var(--danger); background:#FBEAE6; }
+.pk-qopt-dot{ width:16px; height:16px; border-radius:50%; border:1.5px solid #C9D3DF; flex:none; }
+.pk-qopt.selected .pk-qopt-dot{ border-color:var(--cobalt); background:var(--cobalt); }
+
+.pk-flipcard{ perspective:1000px; margin-top:10px; }
+.pk-flipinner{
+  position:relative; transition:transform .5s cubic-bezier(.4,.2,.2,1); transform-style:preserve-3d; min-height:56px;
+}
+.pk-flipinner.flipped{ transform:rotateX(180deg); }
+.pk-flipface{
+  position:absolute; inset:0; backface-visibility:hidden; padding:12px 14px; border-radius:8px;
+  font-size:13.5px; line-height:1.5;
+}
+.pk-flipface.front{ background:var(--mist); }
+.pk-flipface.back{ background:var(--ice); transform:rotateX(180deg); }
+.pk-fliptoggle{ font-size:11px; font-weight:600; color:var(--cobalt); cursor:pointer; margin-top:6px; display:inline-block; user-select:none; }
+
+.pk-badge{ display:inline-flex; align-items:center; font-size:11px; font-weight:600; padding:4px 10px; border-radius:100px; text-transform:uppercase; letter-spacing:.05em; }
+.pk-badge.blue{ background:var(--ice); color:var(--cobalt); }
+.pk-badge.ok{ background:#E7F6ED; color:#1D8A47; }
+.pk-badge.warn{ background:#FDF1E4; color:#B5680A; }
+.pk-badge.bad{ background:#FBEAE6; color:var(--danger); }
+
+.pk-noselect{ user-select:none; -webkit-user-select:none; }
+
+.pk-timerbar{ height:5px; border-radius:3px; background:#E1E6ED; overflow:hidden; margin-bottom:22px; }
+.pk-timerfill{ height:100%; background:var(--cobalt); transition:width .2s linear; }
+
+.pk-list-row{ display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border:1.5px solid #E1E6ED; border-radius:10px; margin-bottom:10px; }
+.pk-list-row:hover{ border-color:var(--cobalt); }
+
+.pk-empty{ text-align:center; padding:40px 20px; color:#5b6472; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef, useCallback } = React;
+
+/* ---------- helpers ---------- */
+const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+function genCode() {
+  let c = "";
+  for (let i = 0; i < 6; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  return c;
+}
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function uid() {
+  return Math.random().toString(36).slice(2, 10);
+}
+
+/* Shared cloud storage via Firebase Realtime Database's REST API.
+   This makes classes, students, and assignments visible from ANY device —
+   not just the one that created them.
+
+   SETUP (one-time, ~2 minutes):
+   1. Go to https://console.firebase.google.com → Create project (free).
+   2. In the left menu: Build → Realtime Database → Create Database →
+      start in "test mode".
+   3. Copy your database URL (looks like
+      https://YOUR-PROJECT-default-rtdb.firebaseio.com) and paste it below,
+      replacing the placeholder.
+   4. In Realtime Database → Rules, set:
+      { "rules": { ".read": true, ".write": true } }
+      and click Publish (test mode auto-expires after 30 days — this keeps
+      it open. Fine for a homework app with no sensitive data).
+
+   IMPORTANT: keys may contain "/" to nest data (e.g. "pk-teachers/john").
+   Keys must stay Firebase-safe — only letters, numbers, "-" and "/"
+   (never . $ # [ ]). All keys this app generates already satisfy that. */
+const FIREBASE_DB_URL = "https://profound-kids-default-rtdb.europe-west1.firebasedatabase.app";
+
+async function storageGet(key) {
+  try {
+    const res = await fetch(`${FIREBASE_DB_URL}/${key}.json`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data === null || data === undefined ? null : data;
+  } catch {
+    return null;
+  }
+}
+async function storageSet(key, value) {
+  try {
+    const res = await fetch(`${FIREBASE_DB_URL}/${key}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(value),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+async function storageDelete(key) {
+  try {
+    const res = await fetch(`${FIREBASE_DB_URL}/${key}.json`, { method: "DELETE" });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/* Device-local bookmarks only (which account/classes THIS browser is
+   signed into) — deliberately NOT shared across devices. Real identity
+   and class content live in Firebase via storageGet/Set above. */
+function localGet(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+function localSet(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+function localDelete(key) {
+  try {
+    localStorage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* Simple one-way hash for PINs/passwords. Prefers Web Crypto (SHA-256);
+   falls back to a plain-JS hash if crypto.subtle isn't available in this
+   browser/webview, so the app never hard-crashes over this. Not
+   bank-grade security either way, but means a class code alone doesn't
+   expose plain-text passwords. */
+async function hashSecret(text) {
+  const salted = "pk-salt-" + text;
+  if (window.crypto && window.crypto.subtle && window.crypto.subtle.digest) {
+    try {
+      const enc = new TextEncoder().encode(salted);
+      const buf = await window.crypto.subtle.digest("SHA-256", enc);
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    } catch {
+      // fall through to the JS fallback below
+    }
+  }
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < salted.length; i++) {
+    const ch = salted.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return "fb" + (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16);
+}
+/* Keep only Firebase-safe, human-typeable characters for account keys. */
+function slugifyId(s) {
+  return (s || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 40);
+}
+
+/* Class records may have been created by an earlier version of this app
+   (or be missing fields for other reasons). Normalize on every read so
+   the UI can always safely call .map()/.length on assignments, questions,
+   attachments, and students without extra null-checks everywhere. */
+function normalizeClass(data) {
+  if (!data) return data;
+  return {
+    ...data,
+    students: data.students || {},
+    assignments: (data.assignments || []).map((a) => ({
+      ...a,
+      questions: a.questions || [],
+      attachments: a.attachments || [],
+    })),
+  };
+}
+async function getClass(code) {
+  return normalizeClass(await storageGet("pk-class-" + code));
+}
+
+/* ---------- demo seed data ---------- */
+function seedAssignment() {
+  return {
+    id: uid(),
+    title: "Present Simple vs Present Continuous",
+    createdAt: Date.now(),
+    attachments: [],
+    questions: [
+      {
+        id: uid(),
+        type: "mc",
+        prompt: "Look! It ___ right now.",
+        options: ["rains", "is raining", "rain", "rained"],
+        correct: 1,
+        fbEn: "Use Present Continuous for an action happening at the moment of speaking — signalled by 'Look!' and 'right now'.",
+      },
+      {
+        id: uid(),
+        type: "mc",
+        prompt: "She usually ___ tea in the morning.",
+        options: ["drink", "drinks", "is drinking", "drank"],
+        correct: 1,
+        fbEn: "'Usually' signals a habit or routine — that's Present Simple, and with 'she' we add -s.",
+      },
+      {
+        id: uid(),
+        type: "fill",
+        prompt: "My brother never ___ (eat) vegetables.",
+        accept: ["eats"],
+        fbEn: "'Never' is a frequency adverb for routines → Present Simple with -s for 'he/she/it'.",
+      },
+      {
+        id: uid(),
+        type: "fill",
+        prompt: "Be quiet, the baby ___ (sleep).",
+        accept: ["is sleeping"],
+        fbEn: "The baby is sleeping right now — a temporary action in progress needs Present Continuous.",
+      },
+    ],
+  };
+}
+
+/* ---------- Age categories (6-17) ---------- */
+const AGE_GROUPS = [
+  { id: "6-8", label: "6-8 years old", emoji: "🧸", tagline: "Colours, animals, the simplest words", seconds: 45 },
+  { id: "9-11", label: "9-11 years old", emoji: "📘", tagline: "Simple sentences and questions", seconds: 35 },
+  { id: "12-14", label: "12-14 years old", emoji: "🎯", tagline: "Verb tenses, comparisons", seconds: 30 },
+  { id: "15-17", label: "15-17 years old", emoji: "🚀", tagline: "More complex grammar (B1 level)", seconds: 30 },
+];
+
+const LEVEL_BANKS = {
+  "6-8": [
+    { q: "The sky is ___.", options: ["blue", "five", "dog", "run"], correct: 0 },
+    { q: "A dog says ___.", options: ["Woof", "Meow", "Moo", "Quack"], correct: 0 },
+    { q: "I ___ a cat.", options: ["have", "has", "is", "are"], correct: 0 },
+    { q: "Two plus two is ___.", options: ["three", "four", "five", "two"], correct: 1 },
+    { q: "There ___ three apples on the table.", options: ["is", "are", "am", "be"], correct: 1 },
+    { q: "___ you like ice cream?", options: ["Do", "Does", "Is", "Are"], correct: 0 },
+    { q: "This is my ___.", options: ["mother", "run", "blue", "five"], correct: 0 },
+    { q: "I can ___ very well.", options: ["swim", "house", "five", "blue"], correct: 0 },
+    { q: "The banana is ___.", options: ["yellow", "run", "house", "five"], correct: 0 },
+    { q: "She ___ happy today.", options: ["is", "am", "are", "be"], correct: 0 },
+    { q: "We ___ to school every day.", options: ["go", "goes", "going", "went"], correct: 0 },
+    { q: "How many eyes do you have? I have ___.", options: ["two", "ten", "five", "one"], correct: 0 },
+    { q: "I have ___ hands.", options: ["two", "five", "ten", "one"], correct: 0 },
+    { q: "The frog can ___.", options: ["jump", "house", "five", "blue"], correct: 0 },
+    { q: "___ is your name?", options: ["What", "Who", "Where", "When"], correct: 0 },
+    { q: "I like ___ apples.", options: ["red", "run", "five", "blue"], correct: 0 },
+    { q: "The sun is ___.", options: ["yellow", "cold", "small", "fast"], correct: 0 },
+    { q: "We have ___ cats at home.", options: ["two", "house", "run", "blue"], correct: 0 },
+    { q: "My favourite colour is ___.", options: ["green", "run", "five", "house"], correct: 0 },
+    { q: "It is cold. I need my ___.", options: ["coat", "apple", "dog", "five"], correct: 0 },
+  ],
+  "9-11": [
+    { q: "I ___ a student.", options: ["am", "is", "are", "be"], correct: 0 },
+    { q: "She ___ two brothers.", options: ["have", "has", "having", "had"], correct: 1 },
+    { q: "They ___ football every Sunday.", options: ["play", "plays", "playing", "played"], correct: 0 },
+    { q: "___ you like pizza?", options: ["Do", "Does", "Are", "Is"], correct: 0 },
+    { q: "There ___ a cat under the table.", options: ["is", "are", "be", "am"], correct: 0 },
+    { q: "My mother ___ in a hospital.", options: ["work", "works", "working", "worked"], correct: 1 },
+    { q: "We ___ to the park now.", options: ["go", "goes", "are going", "went"], correct: 2 },
+    { q: "My dad ___ a red car.", options: ["have", "has", "having", "had"], correct: 1 },
+    { q: "___ she like cats?", options: ["Do", "Does", "Is", "Are"], correct: 1 },
+    { q: "Look! The birds ___ in the sky.", options: ["fly", "flies", "are flying", "flew"], correct: 2 },
+    { q: "He ___ his teeth every morning.", options: ["brush", "brushes", "brushing", "brushed"], correct: 1 },
+    { q: "My sister ___ swimming on Saturdays.", options: ["go", "goes", "going", "went"], correct: 1 },
+    { q: "___ they live in Kyiv?", options: ["Do", "Does", "Is", "Are"], correct: 0 },
+    { q: "I ___ hungry now.", options: ["am", "is", "are", "be"], correct: 0 },
+    { q: "There ___ many books on the shelf.", options: ["is", "are", "be", "am"], correct: 1 },
+    { q: "My friend ___ a new bike.", options: ["have", "has", "having", "had"], correct: 1 },
+    { q: "We ___ TV every evening.", options: ["watch", "watches", "watching", "watched"], correct: 0 },
+    { q: "___ your dad drive a car?", options: ["Do", "Does", "Is", "Are"], correct: 1 },
+    { q: "The children ___ in the garden now.", options: ["play", "plays", "are playing", "played"], correct: 2 },
+    { q: "I don't ___ coffee.", options: ["like", "likes", "liking", "liked"], correct: 0 },
+  ],
+  "12-14": [
+    { q: "I ___ my homework yesterday.", options: ["do", "did", "does", "doing"], correct: 1 },
+    { q: "She ___ tennis when I called her.", options: ["play", "played", "was playing", "is playing"], correct: 2 },
+    { q: "There isn't ___ milk in the fridge.", options: ["some", "any", "a", "many"], correct: 1 },
+    { q: "This cake is ___ than that one.", options: ["sweet", "sweeter", "sweetest", "more sweet"], correct: 1 },
+    { q: "He ___ in London for five years.", options: ["lives", "is living", "has lived", "lived"], correct: 2 },
+    { q: "I ___ finished my lunch yet.", options: ["don't", "haven't", "didn't", "isn't"], correct: 1 },
+    { q: "If it rains, we ___ stay home.", options: ["will", "would", "are", "did"], correct: 0 },
+    { q: "She is the ___ girl in the class.", options: ["tall", "taller", "tallest", "more tall"], correct: 2 },
+    { q: "They ___ watching a movie at 8 last night.", options: ["was", "were", "are", "is"], correct: 1 },
+    { q: "I have ___ visited Paris.", options: ["ever", "never", "yesterday", "ago"], correct: 1 },
+    { q: "My parents ___ married for twenty years.", options: ["are", "have been", "were", "had been"], correct: 1 },
+    { q: "She can't come because she ___ busy.", options: ["is", "was", "be", "been"], correct: 0 },
+    { q: "We ___ to the cinema last Friday.", options: ["go", "went", "goes", "going"], correct: 1 },
+    { q: "This is the ___ book I've ever read.", options: ["good", "better", "best", "goodest"], correct: 2 },
+    { q: "He doesn't have ___ pens with him.", options: ["some", "any", "much", "how"], correct: 1 },
+    { q: "I ___ my keys somewhere in the house.", options: ["lost", "lose", "losing", "loses"], correct: 0 },
+    { q: "She speaks English ___ than her brother.", options: ["good", "well", "better", "best"], correct: 2 },
+    { q: "They ___ dinner when the phone rang.", options: ["cook", "cooked", "were cooking", "cooking"], correct: 2 },
+    { q: "How long ___ you known him?", options: ["do", "did", "have", "are"], correct: 2 },
+    { q: "This exercise is ___ than the last one.", options: ["easy", "easier", "easiest", "more easy"], correct: 1 },
+  ],
+  "15-17": [
+    { q: "She has been studying English ___ three years.", options: ["since", "for", "from", "at"], correct: 1 },
+    { q: "I wish I ___ a bike.", options: ["have", "had", "has", "having"], correct: 1 },
+    { q: "The letter ___ by my sister.", options: ["wrote", "was written", "is write", "writes"], correct: 1 },
+    { q: "He said he ___ tired.", options: ["is", "was", "be", "being"], correct: 1 },
+    { q: "You ___ finish your homework before dinner.", options: ["must", "can", "may", "do"], correct: 0 },
+    { q: "We ___ go to the beach if the weather is nice.", options: ["might", "must", "should", "did"], correct: 0 },
+    { q: "If I ___ more time, I would travel more.", options: ["have", "had", "has", "will have"], correct: 1 },
+    { q: "By the time we arrived, the film ___ already started.", options: ["has", "had", "have", "was"], correct: 1 },
+    { q: "This report needs ___ by Friday.", options: ["finish", "to finish", "finishing", "finished"], correct: 2 },
+    { q: "She's the woman ___ car was stolen.", options: ["who", "which", "whose", "whom"], correct: 2 },
+    { q: "I'd rather you ___ that right now.", options: ["don't do", "didn't do", "not do", "won't do"], correct: 1 },
+    { q: "Despite ___ hard, he failed the exam.", options: ["study", "studying", "studied", "to study"], correct: 1 },
+    { q: "Not only ___ she smart, but also kind.", options: ["is", "was", "does", "did"], correct: 0 },
+    { q: "The more you practise, the ___ you get.", options: ["good", "well", "better", "best"], correct: 2 },
+    { q: "I regret ___ him the truth.", options: ["tell", "telling", "told", "to telling"], correct: 1 },
+    { q: "He denied ___ the money.", options: ["steal", "stealing", "stole", "to steal"], correct: 1 },
+    { q: "It's high time you ___ your room.", options: ["clean", "cleaned", "cleaning", "to clean"], correct: 1 },
+    { q: "No sooner ___ we arrived than it started to rain.", options: ["had", "have", "did", "were"], correct: 0 },
+    { q: "She acted as if she ___ everything.", options: ["knows", "knew", "known", "knowing"], correct: 1 },
+    { q: "The meeting has been put ___ until next week.", options: ["off", "up", "on", "out"], correct: 0 },
+  ],
+};
+
+/* One shared CEFR scale (A0-B1) applied to every child, regardless of age category */
+function levelFromScore(pct) {
+  if (pct <= 25) return "A0";
+  if (pct <= 50) return "A1";
+  if (pct <= 75) return "A2";
+  return "B1";
+}
+
+/* ---------- small shared components ---------- */
+function FlipFeedback({ en }) {
+  return (
+    <div className="pk-flipface front" style={{ position: "static" }}>
+      {en}
+    </div>
+  );
+}
+
+function Logo() {
+  return (
+    <div className="pk-logo">
+      <div className="pk-logo-mark" />
+      <div>
+        <div className="pk-logo-text">
+          profound <b>kids</b>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Name + age category gate (before the level test) ---------- */
+function AgeGate({ askName, initialName, onSubmit, onCancel }) {
+  const [name, setName] = useState(initialName || "");
+  const [ageGroup, setAgeGroup] = useState(null);
+
+  return (
+    <div>
+      <h2 style={{ fontSize: 20, marginBottom: 6 }}>Knowledge check</h2>
+      <p style={{ fontSize: 13.5, color: "#5b6472", marginBottom: 20 }}>
+        Questions are matched to the child's age.
+      </p>
+      {askName && (
+        <div className="pk-card" style={{ maxWidth: 440, marginBottom: 22 }}>
+          <div className="pk-field" style={{ marginBottom: 0 }}>
+            <label className="pk-label">Child's name</label>
+            <input className="pk-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Oleh" />
+          </div>
+        </div>
+      )}
+      <label className="pk-label" style={{ marginBottom: 10 }}>Age category</label>
+      <div className="pk-role-grid">
+        {AGE_GROUPS.map((g) => (
+          <button
+            key={g.id}
+            className="pk-role-card"
+            style={ageGroup === g.id ? { borderColor: "var(--cobalt)", background: "var(--ice)" } : undefined}
+            onClick={() => setAgeGroup(g.id)}
+          >
+            <div className="pk-role-icon">{g.emoji}</div>
+            <h3 style={{ fontSize: 18, marginBottom: 6 }}>{g.label}</h3>
+            <div style={{ fontSize: 13.5, color: "#5b6472" }}>{g.tagline}</div>
+          </button>
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 10, marginTop: 24 }}>
+        <button
+          className="pk-btn primary"
+          disabled={(askName && !name.trim()) || !ageGroup}
+          onClick={() => onSubmit(name.trim(), ageGroup)}
+        >
+          Start test
+        </button>
+        <button className="pk-btn ghost" onClick={onCancel}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   LANDING
+========================================================= */
+function Landing({ onPick }) {
+  return (
+    <div className="pk-shell">
+      <div className="pk-top">
+        <Logo />
+      </div>
+      <p className="pk-tag" style={{ marginBottom: 6 }}>Welcome</p>
+      <h1 style={{ fontSize: 30, lineHeight: 1.2, maxWidth: 520, margin: "0 0 28px" }}>
+        You've got this — let's learn something awesome today! ⭐
+      </h1>
+      <div className="pk-role-grid">
+        <button className="pk-role-card" onClick={() => onPick("teacher")}>
+          <div className="pk-role-icon">🧑‍🏫</div>
+          <h3 style={{ fontSize: 18, marginBottom: 6 }}>I'm a teacher</h3>
+          <div style={{ fontSize: 13.5, color: "#5b6472" }}>Create a class, assign homework, see student results</div>
+        </button>
+        <button className="pk-role-card" onClick={() => onPick("student")}>
+          <div className="pk-role-icon">🎒</div>
+          <h3 style={{ fontSize: 18, marginBottom: 6 }}>I'm a student</h3>
+          <div style={{ fontSize: 13.5, color: "#5b6472" }}>Join with a class code, do homework, check your level</div>
+        </button>
+      </div>
+
+      <div className="pk-card" style={{ marginTop: 16, display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--mist)", border: "1.5px solid var(--ink)" }}>
+        <div>
+          <div style={{ fontWeight: 600, fontSize: 15 }}>Just want to check your English level?</div>
+          <div style={{ fontSize: 12.5, color: "#5b6472" }}>No class code needed — timed questions matched to the child's age (6–17)</div>
+        </div>
+        <button className="pk-btn primary" onClick={() => onPick("level")}>Start level test</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Standalone level test (no class needed) ---------- */
+function LevelStandalone({ onExit }) {
+  const [view, setView] = useState("gate");
+  const [studentName, setStudentName] = useState("");
+  const [ageGroup, setAgeGroup] = useState(null);
+  const [result, setResult] = useState(null);
+
+  function startTest(name, group) {
+    setStudentName(name);
+    setAgeGroup(group);
+    setView("test");
+  }
+
+  function finish(pct, suspicious) {
+    setResult({ pct, level: levelFromScore(pct), suspicious });
+    setView("results");
+  }
+
+  const group = AGE_GROUPS.find((g) => g.id === ageGroup);
+
+  return (
+    <div className="pk-shell">
+      <div className="pk-top">
+        <Logo />
+        <button className="pk-btn ghost" onClick={onExit}>← Home</button>
+      </div>
+      {view === "gate" && <AgeGate askName onSubmit={startTest} onCancel={onExit} />}
+      {view === "test" && group && (
+        <LevelTestRunner bank={LEVEL_BANKS[ageGroup]} seconds={group.seconds} onCancel={onExit} onFinish={finish} />
+      )}
+      {view === "results" && result && <LevelResultsView result={result} name={studentName} onDone={onExit} />}
+    </div>
+  );
+}
+
+/* =========================================================
+   TEACHER
+========================================================= */
+function TeacherArea({ onExit }) {
+  const [loading, setLoading] = useState(true);
+  const [username, setUsername] = useState(null); // signed-in teacher account
+  const [loginUser, setLoginUser] = useState("");
+  const [loginPass, setLoginPass] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [addCodeInput, setAddCodeInput] = useState("");
+  const [addCodeError, setAddCodeError] = useState("");
+
+  const [classCode, setClassCode] = useState(null);
+  const [classData, setClassData] = useState(null);
+  const [classList, setClassList] = useState([]);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [nameInput, setNameInput] = useState("");
+  const [view, setView] = useState("dashboard");
+  const [activeStudent, setActiveStudent] = useState(null);
+
+  const [draftTitle, setDraftTitle] = useState("");
+  const [draftQuestions, setDraftQuestions] = useState([]);
+  const [draftAttachments, setDraftAttachments] = useState([]);
+  const [fileError, setFileError] = useState("");
+
+  useEffect(() => {
+    (async () => {
+      const sess = localGet("pk-teacher-session"); // { username } — this device only
+      if (sess?.username) {
+        const rec = await storageGet("pk-teachers/" + sess.username);
+        if (rec) {
+          setUsername(sess.username);
+          setClassList(rec.classes || []);
+        } else {
+          localDelete("pk-teacher-session");
+        }
+      }
+      setLoading(false);
+    })();
+  }, []);
+
+  async function signIn() {
+    setLoginError("");
+    const u = slugifyId(loginUser);
+    if (!u || !loginPass) return;
+    setLoginBusy(true);
+    const rec = await storageGet("pk-teachers/" + u);
+    const passHash = await hashSecret(loginPass);
+    if (rec) {
+      if (rec.passwordHash !== passHash) {
+        setLoginError("Wrong password.");
+        setLoginBusy(false);
+        return;
+      }
+      setClassList(rec.classes || []);
+    } else {
+      const newRec = { username: u, displayName: loginUser.trim(), passwordHash: passHash, classes: [] };
+      await storageSet("pk-teachers/" + u, newRec);
+      setClassList([]);
+    }
+    localSet("pk-teacher-session", { username: u });
+    setUsername(u);
+    setLoginBusy(false);
+    setLoginPass("");
+  }
+
+  function signOut() {
+    localDelete("pk-teacher-session");
+    setUsername(null);
+    setClassList([]);
+    setClassCode(null);
+    setClassData(null);
+    setLoginUser("");
+    setLoginPass("");
+  }
+
+  async function addExistingClass() {
+    setAddCodeError("");
+    const c = addCodeInput.trim().toUpperCase();
+    if (!c) return;
+    const data = await getClass(c);
+    if (!data) {
+      setAddCodeError("No class found with that code.");
+      return;
+    }
+    if (classList.some((cl) => cl.code === c)) {
+      setAddCodeError("That class is already in your list.");
+      return;
+    }
+    const updatedList = [...classList, { code: c, className: data.className }];
+    await storageSet("pk-teachers/" + username + "/classes", updatedList);
+    setClassList(updatedList);
+    setAddCodeInput("");
+  }
+
+  async function createClass() {
+    if (!nameInput.trim()) return;
+    const code = genCode();
+    const data = {
+      className: nameInput.trim(),
+      teacherName: username,
+      createdAt: Date.now(),
+      assignments: [seedAssignment()],
+      students: {},
+    };
+    await storageSet("pk-class-" + code, data);
+    const updatedList = [...classList, { code, className: data.className }];
+    await storageSet("pk-teachers/" + username + "/classes", updatedList);
+    setClassList(updatedList);
+    setClassCode(code);
+    setClassData(data);
+    setShowCreateForm(false);
+    setNameInput("");
+  }
+
+  async function switchClass(code) {
+    const data = await getClass(code);
+    if (!data) return;
+    setClassCode(code);
+    setClassData(data);
+    setView("dashboard");
+  }
+
+  function openClassPicker() {
+    setClassCode(null);
+    setClassData(null);
+    setShowCreateForm(false);
+  }
+
+  async function deleteClass(code, className) {
+    if (!window.confirm(`Delete "${className}"? This removes all its students and assignments. This can't be undone.`)) return;
+    await storageDelete("pk-class-" + code);
+    const updatedList = classList.filter((c) => c.code !== code);
+    await storageSet("pk-teachers/" + username + "/classes", updatedList);
+    setClassList(updatedList);
+    if (classCode === code) {
+      setClassCode(null);
+      setClassData(null);
+    }
+  }
+
+  function startNewAssignment() {
+    setDraftTitle("");
+    setDraftQuestions([]);
+    setDraftAttachments([]);
+    setFileError("");
+    setView("newAssignment");
+  }
+
+  async function deleteAssignment(id, title) {
+    if (!window.confirm(`Delete "${title}"? Students will no longer see it, and their existing results for it will be removed too. This can't be undone.`)) return;
+    const updatedAssignments = classData.assignments.filter((a) => a.id !== id);
+    const updatedStudents = {};
+    for (const [sid, s] of Object.entries(classData.students || {})) {
+      const submissions = { ...s.submissions };
+      delete submissions[id];
+      updatedStudents[sid] = { ...s, submissions };
+    }
+    const updated = { ...classData, assignments: updatedAssignments, students: updatedStudents };
+    setClassData(updated);
+    await storageSet("pk-class-" + classCode, updated);
+  }
+
+  function handleFiles(fileList) {
+    setFileError("");
+    const files = Array.from(fileList || []);
+    const MAX_BYTES = 4 * 1024 * 1024; // ~4MB per file, keeps uploads quick and the database tidy
+    files.forEach((file) => {
+      if (file.size > MAX_BYTES) {
+        setFileError(`"${file.name}" is too large (max ~4MB). Try a smaller photo or a compressed file.`);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        setDraftAttachments((atts) => [
+          ...atts,
+          { id: uid(), name: file.name, type: file.type, dataUrl: reader.result },
+        ]);
+      };
+      reader.onerror = () => setFileError(`Couldn't read "${file.name}". Please try again.`);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function removeAttachment(id) {
+    setDraftAttachments((atts) => atts.filter((a) => a.id !== id));
+  }
+
+  function addQuestion(type) {
+    setDraftQuestions((qs) => [
+      ...qs,
+      type === "mc"
+        ? { id: uid(), type: "mc", prompt: "", options: ["", "", "", ""], correct: 0, fbEn: "" }
+        : { id: uid(), type: "fill", prompt: "", accept: [""], fbEn: "" },
+    ]);
+  }
+  function updateQuestion(id, patch) {
+    setDraftQuestions((qs) => qs.map((q) => (q.id === id ? { ...q, ...patch } : q)));
+  }
+  function removeQuestion(id) {
+    setDraftQuestions((qs) => qs.filter((q) => q.id !== id));
+  }
+
+  async function saveAssignment() {
+    if (!draftTitle.trim() || (draftQuestions.length === 0 && draftAttachments.length === 0)) return;
+    const newAssignment = {
+      id: uid(),
+      title: draftTitle.trim(),
+      createdAt: Date.now(),
+      questions: draftQuestions,
+      attachments: draftAttachments,
+    };
+    const updated = { ...classData, assignments: [...classData.assignments, newAssignment] };
+    setClassData(updated);
+    await storageSet("pk-class-" + classCode, updated);
+    setView("dashboard");
+  }
+
+  if (loading) return <div className="pk-shell">Loading…</div>;
+
+  if (!username) {
+    return (
+      <div className="pk-shell">
+        <div className="pk-top">
+          <Logo />
+          <button className="pk-btn ghost" onClick={onExit}>← Home</button>
+        </div>
+        <div className="pk-card" style={{ maxWidth: 440 }}>
+          <h2 style={{ fontSize: 20, marginBottom: 6 }}>Teacher sign in</h2>
+          <p style={{ fontSize: 13, color: "#5b6472", marginBottom: 18 }}>
+            New here? Just pick a username and password — an account is created automatically. Signing in with the same details on any device gives you back all your classes.
+          </p>
+          <div className="pk-field">
+            <label className="pk-label">Username</label>
+            <input className="pk-input" value={loginUser} onChange={(e) => setLoginUser(e.target.value)} placeholder="e.g. kami_teacher" onKeyDown={(e) => e.key === "Enter" && signIn()} />
+          </div>
+          <div className="pk-field">
+            <label className="pk-label">Password</label>
+            <input className="pk-input" type="password" value={loginPass} onChange={(e) => setLoginPass(e.target.value)} placeholder="••••••••" onKeyDown={(e) => e.key === "Enter" && signIn()} />
+          </div>
+          {loginError && <p style={{ color: "var(--danger)", fontSize: 13, marginBottom: 12 }}>{loginError}</p>}
+          <button className="pk-btn primary" onClick={signIn} disabled={!loginUser.trim() || !loginPass || loginBusy}>{loginBusy ? "Please wait…" : "Sign in / Create account"}</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!classCode) {
+    return (
+      <div className="pk-shell">
+        <div className="pk-top">
+          <Logo />
+          <div style={{ display: "flex", gap: 10 }}>
+            <button className="pk-btn ghost" onClick={signOut}>Sign out ({username})</button>
+            <button className="pk-btn ghost" onClick={onExit}>← Home</button>
+          </div>
+        </div>
+
+        {!showCreateForm && classList.length > 0 && (
+          <div style={{ marginBottom: 28 }}>
+            <h2 style={{ fontSize: 20, marginBottom: 18 }}>My classes</h2>
+            <div style={{ display: "grid", gap: 10, maxWidth: 440, marginBottom: 18 }}>
+              {classList.map((c) => (
+                <div key={c.code} className="pk-card" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                  <button
+                    style={{ textAlign: "left", cursor: "pointer", flex: 1, background: "none", border: "none", padding: 0, font: "inherit", color: "inherit" }}
+                    onClick={() => switchClass(c.code)}
+                  >
+                    <div style={{ fontWeight: 600, fontSize: 15 }}>{c.className}</div>
+                    <div style={{ fontSize: 12.5, color: "#5b6472" }}>Code: {c.code}</div>
+                  </button>
+                  <button className="pk-btn ghost" onClick={() => deleteClass(c.code, c.className)}>Delete</button>
+                </div>
+              ))}
+            </div>
+            <button className="pk-btn primary" onClick={() => setShowCreateForm(true)}>+ Create new class</button>
+          </div>
+        )}
+
+        {(showCreateForm || classList.length === 0) && (
+          <div className="pk-card" style={{ maxWidth: 440, marginBottom: 22 }}>
+            <h2 style={{ fontSize: 20, marginBottom: 18 }}>Create a class</h2>
+            <div className="pk-field">
+              <label className="pk-label">Class name</label>
+              <input className="pk-input" value={nameInput} onChange={(e) => setNameInput(e.target.value)} placeholder="e.g. English B1 — Tuesday" />
+            </div>
+            <div style={{ display: "flex", gap: 10 }}>
+              <button className="pk-btn primary" onClick={createClass} disabled={!nameInput.trim()}>Create class and get a code</button>
+              {classList.length > 0 && <button className="pk-btn ghost" onClick={() => setShowCreateForm(false)}>Cancel</button>}
+            </div>
+          </div>
+        )}
+
+        <div className="pk-card" style={{ maxWidth: 440 }}>
+          <h3 style={{ fontSize: 15, marginBottom: 10 }}>Already have a class code?</h3>
+          <p style={{ fontSize: 12.5, color: "#5b6472", marginBottom: 12 }}>Add a class you created earlier (e.g. from before you had an account) to this one.</p>
+          <div style={{ display: "flex", gap: 10 }}>
+            <input className="pk-input pk-mono" style={{ letterSpacing: ".1em" }} value={addCodeInput} onChange={(e) => setAddCodeInput(e.target.value)} placeholder="e.g. K7P2QX" />
+            <button className="pk-btn" onClick={addExistingClass} disabled={!addCodeInput.trim()}>Add</button>
+          </div>
+          {addCodeError && <p style={{ color: "var(--danger)", fontSize: 13, marginTop: 8 }}>{addCodeError}</p>}
+        </div>
+      </div>
+    );
+  }
+
+  const students = Object.values(classData.students || {});
+
+  return (
+    <div className="pk-shell">
+      <div className="pk-top">
+        <Logo />
+        <div style={{ display: "flex", gap: 10 }}>
+          <button className="pk-btn ghost" onClick={openClassPicker}>Switch class</button>
+          <button className="pk-btn ghost" onClick={onExit}>← Home</button>
+        </div>
+      </div>
+
+      {view === "dashboard" && (
+        <>
+          <div className="pk-keycard" style={{ marginBottom: 28 }}>
+            <div className="pk-keycard-dash" />
+            <div>
+              <div className="pk-keycard-label">{classData.className}</div>
+              <div className="pk-keycard-code pk-mono">{classCode}</div>
+            </div>
+            <button className="pk-btn ghost" onClick={() => navigator.clipboard?.writeText(classCode)}>Copy code</button>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+            <h2 style={{ fontSize: 18 }}>Assignments</h2>
+            <button className="pk-btn primary" onClick={startNewAssignment}>+ New homework</button>
+          </div>
+          {classData.assignments.length === 0 && <div className="pk-empty">No assignments yet.</div>}
+          {classData.assignments.map((a) => {
+            const done = students.filter((s) => s.submissions?.[a.id]).length;
+            return (
+              <div className="pk-list-row" key={a.id}>
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: 14.5 }}>{a.title}</div>
+                  <div style={{ fontSize: 12.5, color: "#5b6472" }}>{a.questions.length} questions</div>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span className="pk-badge blue">{done}/{students.length || 0} done</span>
+                  <button className="pk-btn ghost" style={{ padding: "4px 10px", fontSize: 12 }} onClick={() => deleteAssignment(a.id, a.title)}>Delete</button>
+                </div>
+              </div>
+            );
+          })}
+
+          <h2 style={{ fontSize: 18, margin: "32px 0 14px" }}>Students ({students.length})</h2>
+          {students.length === 0 && <div className="pk-empty">No one has joined with code {classCode} yet.</div>}
+          {students.map((s) => {
+            const subs = Object.values(s.submissions || {});
+            const gradedSubs = subs.filter((x) => x.pct !== null);
+            const avg = gradedSubs.length ? Math.round(gradedSubs.reduce((sum, x) => sum + x.pct, 0) / gradedSubs.length) : null;
+            return (
+              <div className="pk-list-row" key={s.id} style={{ cursor: "pointer" }} onClick={() => { setActiveStudent(s); setView("studentDetail"); }}>
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: 14.5 }}>{s.name}</div>
+                  <div style={{ fontSize: 12.5, color: "#5b6472" }}>{subs.length} submitted{s.levelTest ? ` · level: ${s.levelTest.level}` : ""}</div>
+                </div>
+                {avg !== null && <span className={"pk-badge " + (avg >= 70 ? "ok" : avg >= 40 ? "warn" : "bad")}>{avg}%</span>}
+              </div>
+            );
+          })}
+        </>
+      )}
+
+      {view === "newAssignment" && (
+        <div>
+          <button className="pk-btn ghost" onClick={() => setView("dashboard")} style={{ marginBottom: 18 }}>← Cancel</button>
+          <h2 style={{ fontSize: 20, marginBottom: 18 }}>New assignment</h2>
+          <div className="pk-field">
+            <label className="pk-label">Assignment title</label>
+            <input className="pk-input" value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} placeholder="e.g. Past Simple — irregular verbs" />
+          </div>
+
+          {draftQuestions.map((q, idx) => (
+            <div className="pk-card soft" key={q.id} style={{ marginBottom: 14 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
+                <span className="pk-badge blue">{idx + 1}. {q.type === "mc" ? "Multiple choice" : "Fill in the blank"}</span>
+                <span className="pk-btn ghost" style={{ padding: "4px 10px", fontSize: 12 }} onClick={() => removeQuestion(q.id)}>Remove</span>
+              </div>
+              <div className="pk-field">
+                <input className="pk-input" placeholder="Question text" value={q.prompt} onChange={(e) => updateQuestion(q.id, { prompt: e.target.value })} />
+              </div>
+              {q.type === "mc" ? (
+                <div className="pk-field">
+                  {q.options.map((opt, i) => (
+                    <div key={i} style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}>
+                      <input type="radio" checked={q.correct === i} onChange={() => updateQuestion(q.id, { correct: i })} />
+                      <input className="pk-input" placeholder={"Option " + (i + 1)} value={opt} onChange={(e) => {
+                        const opts = [...q.options]; opts[i] = e.target.value; updateQuestion(q.id, { options: opts });
+                      }} />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="pk-field">
+                  <input className="pk-input" placeholder="Correct answer" value={q.accept[0] || ""} onChange={(e) => updateQuestion(q.id, { accept: [e.target.value] })} />
+                </div>
+              )}
+              <div>
+                <input className="pk-input" placeholder="Feedback" value={q.fbEn} onChange={(e) => updateQuestion(q.id, { fbEn: e.target.value })} />
+              </div>
+            </div>
+          ))}
+
+          <div className="pk-field">
+            <label className="pk-label">Attachments (photos or files, optional)</label>
+            <input
+              type="file"
+              accept="image/*,.pdf,.doc,.docx,.txt"
+              multiple
+              onChange={(e) => { handleFiles(e.target.files); e.target.value = ""; }}
+            />
+            {fileError && <div style={{ fontSize: 12.5, color: "var(--red, #d64545)", marginTop: 6 }}>{fileError}</div>}
+          </div>
+
+          {draftAttachments.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 22 }}>
+              {draftAttachments.map((a) => (
+                <div key={a.id} className="pk-card soft" style={{ width: 120, padding: 8, textAlign: "center" }}>
+                  {a.type.startsWith("image/") ? (
+                    <img src={a.dataUrl} alt={a.name} style={{ width: "100%", height: 70, objectFit: "cover", borderRadius: 6, marginBottom: 6 }} />
+                  ) : (
+                    <div style={{ height: 70, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28 }}>📄</div>
+                  )}
+                  <div style={{ fontSize: 11, wordBreak: "break-word", marginBottom: 6 }}>{a.name}</div>
+                  <span className="pk-btn ghost" style={{ padding: "3px 8px", fontSize: 11 }} onClick={() => removeAttachment(a.id)}>Remove</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div style={{ display: "flex", gap: 10, marginBottom: 22 }}>
+            <button className="pk-btn" onClick={() => addQuestion("mc")}>+ Multiple choice</button>
+            <button className="pk-btn" onClick={() => addQuestion("fill")}>+ Fill in the blank</button>
+          </div>
+
+          <button className="pk-btn primary" onClick={saveAssignment} disabled={!draftTitle.trim() || (draftQuestions.length === 0 && draftAttachments.length === 0)}>Publish assignment</button>
+        </div>
+      )}
+
+      {view === "studentDetail" && activeStudent && (
+        <div>
+          <button className="pk-btn ghost" onClick={() => setView("dashboard")} style={{ marginBottom: 18 }}>← Back</button>
+          <h2 style={{ fontSize: 20, marginBottom: 4 }}>{activeStudent.name}</h2>
+          {activeStudent.levelTest && (
+            <p style={{ fontSize: 13.5, color: "#5b6472", marginBottom: 20 }}>
+              Level test result: <b>{activeStudent.levelTest.level}</b>
+              {activeStudent.levelTest.ageGroup && ` (${(AGE_GROUPS.find((g) => g.id === activeStudent.levelTest.ageGroup) || {}).label || activeStudent.levelTest.ageGroup})`}
+              {" "}· {activeStudent.levelTest.pct}%{" "}
+              {activeStudent.levelTest.suspicious > 0 && <span className="pk-badge warn" style={{ marginLeft: 6 }}>⚠ {activeStudent.levelTest.suspicious} flagged events</span>}
+            </p>
+          )}
+          {Object.entries(activeStudent.submissions || {}).map(([aid, sub]) => {
+            const assignment = classData.assignments.find((a) => a.id === aid);
+            return (
+              <div className="pk-list-row" key={aid}>
+                <div style={{ fontSize: 14 }}>{assignment?.title || "Assignment"}</div>
+                <span className={"pk-badge " + (sub.pct === null ? "ok" : sub.pct >= 70 ? "ok" : sub.pct >= 40 ? "warn" : "bad")}>{sub.pct === null ? "Done ✓" : sub.pct + "%"}</span>
+              </div>
+            );
+          })}
+          {Object.keys(activeStudent.submissions || {}).length === 0 && <div className="pk-empty">No submissions yet.</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* =========================================================
+   STUDENT
+========================================================= */
+function StudentArea({ onExit }) {
+  const [loading, setLoading] = useState(true);
+  const [code, setCode] = useState(null);
+  const [studentId, setStudentId] = useState(null);
+  const [classData, setClassData] = useState(null);
+  const [joinedList, setJoinedList] = useState([]); // [{code, studentId, className, studentName}] — this device only
+  const [joinCodeInput, setJoinCodeInput] = useState("");
+  const [joinNameInput, setJoinNameInput] = useState("");
+  const [joinPinInput, setJoinPinInput] = useState("");
+  const [joinError, setJoinError] = useState("");
+  const [showJoinForm, setShowJoinForm] = useState(false);
+  const [formMode, setFormMode] = useState("join"); // "join" | "recover"
+  const [view, setView] = useState("home");
+  const [activeAssignment, setActiveAssignment] = useState(null);
+  const [lastResult, setLastResult] = useState(null);
+  const [levelResult, setLevelResult] = useState(null);
+  const [ageGroup, setAgeGroup] = useState(null);
+
+  useEffect(() => {
+    (async () => {
+      const list = localGet("pk-student-classes") || []; // device-local bookmarks
+      setJoinedList(list);
+      const last = localGet("pk-student-lastjoin");
+      if (last?.code && last?.studentId) {
+        const data = await getClass(last.code);
+        if (data && data.students?.[last.studentId]) {
+          setCode(last.code);
+          setStudentId(last.studentId);
+          setClassData(data);
+        }
+      }
+      setLoading(false);
+    })();
+  }, []);
+
+  async function joinClass() {
+    setJoinError("");
+    const c = joinCodeInput.trim().toUpperCase();
+    if (!c || !joinNameInput.trim() || joinPinInput.trim().length < 4) return;
+    const data = await getClass(c);
+    if (!data) {
+      setJoinError("No class found with that code.");
+      return;
+    }
+    const sid = uid();
+    const pinHash = await hashSecret(joinPinInput.trim());
+    const updated = { ...data, students: { ...data.students, [sid]: { id: sid, name: joinNameInput.trim(), pinHash, joinedAt: Date.now(), submissions: {} } } };
+    await storageSet("pk-class-" + c, updated);
+    const entry = { code: c, studentId: sid, className: data.className, studentName: joinNameInput.trim() };
+    const updatedList = [...joinedList, entry];
+    localSet("pk-student-classes", updatedList);
+    setJoinedList(updatedList);
+    localSet("pk-student-lastjoin", { code: c, studentId: sid });
+    setCode(c);
+    setStudentId(sid);
+    setClassData(updated);
+    setShowJoinForm(false);
+    setJoinCodeInput("");
+    setJoinNameInput("");
+    setJoinPinInput("");
+  }
+
+  async function recoverClass() {
+    setJoinError("");
+    const c = joinCodeInput.trim().toUpperCase();
+    if (!c || !joinNameInput.trim() || !joinPinInput.trim()) return;
+    const data = await getClass(c);
+    if (!data) {
+      setJoinError("No class found with that code.");
+      return;
+    }
+    const pinHash = await hashSecret(joinPinInput.trim());
+    const match = Object.values(data.students || {}).find(
+      (s) => s.name.trim().toLowerCase() === joinNameInput.trim().toLowerCase() && s.pinHash === pinHash
+    );
+    if (!match) {
+      setJoinError("No matching student found. Check the name, PIN, and class code.");
+      return;
+    }
+    const entry = { code: c, studentId: match.id, className: data.className, studentName: match.name };
+    if (!joinedList.some((j) => j.code === c && j.studentId === match.id)) {
+      const updatedList = [...joinedList, entry];
+      localSet("pk-student-classes", updatedList);
+      setJoinedList(updatedList);
+    }
+    localSet("pk-student-lastjoin", { code: c, studentId: match.id });
+    setCode(c);
+    setStudentId(match.id);
+    setClassData(data);
+    setShowJoinForm(false);
+    setJoinCodeInput("");
+    setJoinNameInput("");
+    setJoinPinInput("");
+  }
+
+  async function switchClass(c, sid) {
+    const data = await getClass(c);
+    if (!data || !data.students?.[sid]) return;
+    localSet("pk-student-lastjoin", { code: c, studentId: sid });
+    setCode(c);
+    setStudentId(sid);
+    setClassData(data);
+    setView("home");
+  }
+
+  function openClassPicker() {
+    setCode(null);
+    setClassData(null);
+    setShowJoinForm(false);
+    setJoinError("");
+  }
+
+  async function leaveClass(c, sid, className) {
+    if (!window.confirm(`Leave "${className}"? Your progress there will be removed. This can't be undone.`)) return;
+    const data = await getClass(c);
+    if (data) {
+      const students = { ...data.students };
+      delete students[sid];
+      await storageSet("pk-class-" + c, { ...data, students });
+    }
+    const updatedList = joinedList.filter((j) => !(j.code === c && j.studentId === sid));
+    localSet("pk-student-classes", updatedList);
+    setJoinedList(updatedList);
+    const last = localGet("pk-student-lastjoin");
+    if (last?.code === c && last?.studentId === sid) localDelete("pk-student-lastjoin");
+    if (code === c && studentId === sid) {
+      setCode(null);
+      setClassData(null);
+    }
+  }
+
+  async function submitAssignment(answers) {
+    const a = activeAssignment;
+    let submission;
+    if (a.questions.length === 0) {
+      submission = { pct: null, completedAt: Date.now() };
+      setLastResult({ pct: null, results: [] });
+    } else {
+      let correctCount = 0;
+      const results = a.questions.map((q) => {
+        let isCorrect;
+        if (q.type === "mc") isCorrect = answers[q.id] === q.correct;
+        else isCorrect = q.accept.some((acc) => acc.trim().toLowerCase() === (answers[q.id] || "").trim().toLowerCase());
+        if (isCorrect) correctCount++;
+        return { q, isCorrect, given: answers[q.id] };
+      });
+      const pct = Math.round((correctCount / a.questions.length) * 100);
+      submission = { pct, completedAt: Date.now() };
+      setLastResult({ pct, results });
+    }
+    const student = classData.students[studentId];
+    const updatedStudent = { ...student, submissions: { ...student.submissions, [a.id]: submission } };
+    const updated = { ...classData, students: { ...classData.students, [studentId]: updatedStudent } };
+    setClassData(updated);
+    await storageSet("pk-class-" + code, updated);
+    setView("results");
+  }
+
+  async function submitLevelTest(pct, suspicious) {
+    const level = levelFromScore(pct);
+    const result = { pct, level, ageGroup, suspicious, at: Date.now() };
+    const student = classData.students[studentId];
+    const updated = { ...classData, students: { ...classData.students, [studentId]: { ...student, levelTest: result } } };
+    setClassData(updated);
+    await storageSet("pk-class-" + code, updated);
+    setLevelResult(result);
+    setView("levelResults");
+  }
+
+  if (loading) return <div className="pk-shell">Loading…</div>;
+
+  if (!code) {
+    return (
+      <div className="pk-shell">
+        <div className="pk-top">
+          <Logo />
+          <button className="pk-btn ghost" onClick={onExit}>← Home</button>
+        </div>
+
+        {!showJoinForm && joinedList.length > 0 && (
+          <div style={{ marginBottom: 28 }}>
+            <h2 style={{ fontSize: 20, marginBottom: 18 }}>My classes</h2>
+            <div style={{ display: "grid", gap: 10, maxWidth: 440, marginBottom: 18 }}>
+              {joinedList.map((j) => (
+                <div key={j.code + j.studentId} className="pk-card" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                  <button
+                    style={{ textAlign: "left", cursor: "pointer", flex: 1, background: "none", border: "none", padding: 0, font: "inherit", color: "inherit" }}
+                    onClick={() => switchClass(j.code, j.studentId)}
+                  >
+                    <div style={{ fontWeight: 600, fontSize: 15 }}>{j.className}</div>
+                    <div style={{ fontSize: 12.5, color: "#5b6472" }}>as {j.studentName}</div>
+                  </button>
+                  <button className="pk-btn ghost" onClick={() => leaveClass(j.code, j.studentId, j.className)}>Leave</button>
+                </div>
+              ))}
+            </div>
+            <button className="pk-btn primary" onClick={() => { setShowJoinForm(true); setFormMode("join"); setJoinError(""); setJoinCodeInput(""); setJoinNameInput(""); setJoinPinInput(""); }}>+ Join another class</button>
+          </div>
+        )}
+
+        {(showJoinForm || joinedList.length === 0) && (
+          <div className="pk-card" style={{ maxWidth: 440 }}>
+            <div style={{ display: "flex", gap: 8, marginBottom: 18 }}>
+              <button className={"pk-btn" + (formMode === "join" ? " primary" : "")} onClick={() => { setFormMode("join"); setJoinError(""); }}>New here</button>
+              <button className={"pk-btn" + (formMode === "recover" ? " primary" : "")} onClick={() => { setFormMode("recover"); setJoinError(""); }}>I already joined (new device)</button>
+            </div>
+            <h2 style={{ fontSize: 20, marginBottom: 6 }}>{formMode === "join" ? "Join a class" : "Log back into a class"}</h2>
+            <p style={{ fontSize: 12.5, color: "#5b6472", marginBottom: 18 }}>
+              {formMode === "join" ? "Pick a PIN — you'll use it to get back into this class from another device." : "Enter the same name, class code, and PIN you used when you first joined."}
+            </p>
+            <div className="pk-field">
+              <label className="pk-label">Your name</label>
+              <input className="pk-input" value={joinNameInput} onChange={(e) => setJoinNameInput(e.target.value)} placeholder="e.g. Oleh" />
+            </div>
+            <div className="pk-field">
+              <label className="pk-label">Class code</label>
+              <input className="pk-input pk-mono" style={{ letterSpacing: ".1em" }} value={joinCodeInput} onChange={(e) => setJoinCodeInput(e.target.value)} placeholder="e.g. K7P2QX" />
+            </div>
+            <div className="pk-field">
+              <label className="pk-label">{formMode === "join" ? "Create a PIN (4+ digits)" : "Your PIN"}</label>
+              <input className="pk-input" type="password" value={joinPinInput} onChange={(e) => setJoinPinInput(e.target.value)} placeholder="••••" />
+            </div>
+            {joinError && <p style={{ color: "var(--danger)", fontSize: 13, marginBottom: 12 }}>{joinError}</p>}
+            <div style={{ display: "flex", gap: 10 }}>
+              {formMode === "join" ? (
+                <button className="pk-btn primary" onClick={joinClass} disabled={!joinCodeInput.trim() || !joinNameInput.trim() || joinPinInput.trim().length < 4}>Join class</button>
+              ) : (
+                <button className="pk-btn primary" onClick={recoverClass} disabled={!joinCodeInput.trim() || !joinNameInput.trim() || !joinPinInput.trim()}>Log in</button>
+              )}
+              {joinedList.length > 0 && <button className="pk-btn ghost" onClick={() => setShowJoinForm(false)}>Cancel</button>}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const student = classData.students[studentId];
+
+  return (
+    <div className="pk-shell">
+      <div className="pk-top">
+        <Logo />
+        <div style={{ display: "flex", gap: 10 }}>
+          <button className="pk-btn ghost" onClick={openClassPicker}>Switch class</button>
+          <button className="pk-btn ghost" onClick={onExit}>← Home</button>
+        </div>
+      </div>
+
+      {view === "home" && (
+        <>
+          <p className="pk-tag" style={{ marginBottom: 4 }}>{classData.className}</p>
+          <h1 style={{ fontSize: 26, marginBottom: 24 }}>Hi, {student.name}! Ready to shine? ⭐</h1>
+
+          <div className="pk-card" style={{ marginBottom: 28, display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--mist)", border: "1.5px solid var(--ink)" }}>
+            <div>
+              <div style={{ fontWeight: 600, fontSize: 15 }}>Check your level</div>
+              <div style={{ fontSize: 12.5, color: "#5b6472" }}>Timed questions matched to your age (6–17)</div>
+            </div>
+            <button className="pk-btn primary" onClick={() => setView("levelGate")}>Start test</button>
+          </div>
+
+          <h2 style={{ fontSize: 18, marginBottom: 14 }}>Homework</h2>
+          {classData.assignments.map((a) => {
+            const sub = student.submissions?.[a.id];
+            const parts = [];
+            if (a.questions.length > 0) parts.push(`${a.questions.length} question${a.questions.length > 1 ? "s" : ""}`);
+            if ((a.attachments || []).length > 0) parts.push(`${a.attachments.length} file${a.attachments.length > 1 ? "s" : ""}`);
+            return (
+              <div className="pk-list-row" key={a.id}>
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: 14.5 }}>{a.title}</div>
+                  <div style={{ fontSize: 12.5, color: "#5b6472" }}>{parts.join(" · ") || "Homework"}</div>
+                </div>
+                {sub ? (
+                  sub.pct === null ? (
+                    <span className="pk-badge ok">Done ✓</span>
+                  ) : (
+                    <span className={"pk-badge " + (sub.pct >= 70 ? "ok" : sub.pct >= 40 ? "warn" : "bad")}>{sub.pct}% ✓</span>
+                  )
+                ) : (
+                  <button className="pk-btn" onClick={() => { setActiveAssignment(a); setView("taking"); }}>Start</button>
+                )}
+              </div>
+            );
+          })}
+        </>
+      )}
+
+      {view === "taking" && activeAssignment && (
+        <AssignmentRunner assignment={activeAssignment} onCancel={() => setView("home")} onSubmit={submitAssignment} />
+      )}
+
+      {view === "results" && lastResult && (
+        <ResultsView result={lastResult} onDone={() => setView("home")} />
+      )}
+
+      {view === "levelGate" && (
+        <AgeGate
+          onSubmit={(_, group) => { setAgeGroup(group); setView("level"); }}
+          onCancel={() => setView("home")}
+        />
+      )}
+
+      {view === "level" && ageGroup && (
+        <LevelTestRunner
+          bank={LEVEL_BANKS[ageGroup]}
+          seconds={(AGE_GROUPS.find((g) => g.id === ageGroup) || {}).seconds}
+          onCancel={() => setView("home")}
+          onFinish={submitLevelTest}
+        />
+      )}
+
+      {view === "levelResults" && levelResult && (
+        <LevelResultsView result={levelResult} name={student.name} onDone={() => setView("home")} />
+      )}
+    </div>
+  );
+}
+
+/* ---------- Assignment runner ---------- */
+function AssignmentRunner({ assignment, onCancel, onSubmit }) {
+  const [idx, setIdx] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const attachments = assignment.attachments || [];
+  const hasQuestions = assignment.questions.length > 0;
+  const q = hasQuestions ? assignment.questions[idx] : null;
+  const isLast = hasQuestions && idx === assignment.questions.length - 1;
+
+  function setAnswer(val) {
+    setAnswers((a) => ({ ...a, [q.id]: val }));
+  }
+
+  const attachmentBlock = attachments.length > 0 && (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 22 }}>
+      {attachments.map((a) => (
+        <a key={a.id} href={a.dataUrl} download={a.name} className="pk-card soft" style={{ width: 130, padding: 8, textAlign: "center", textDecoration: "none", color: "inherit" }}>
+          {a.type.startsWith("image/") ? (
+            <img src={a.dataUrl} alt={a.name} style={{ width: "100%", height: 80, objectFit: "cover", borderRadius: 6, marginBottom: 6 }} />
+          ) : (
+            <div style={{ height: 80, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32 }}>📄</div>
+          )}
+          <div style={{ fontSize: 11, wordBreak: "break-word" }}>{a.name}</div>
+        </a>
+      ))}
+    </div>
+  );
+
+  if (!hasQuestions) {
+    return (
+      <div>
+        <button className="pk-btn ghost" onClick={onCancel} style={{ marginBottom: 18 }}>← Exit</button>
+        <p className="pk-tag" style={{ marginBottom: 8 }}>{assignment.title}</p>
+        <h2 style={{ fontSize: 19, marginBottom: 16 }}>Open or download your homework below.</h2>
+        {attachmentBlock}
+        <button className="pk-btn primary" onClick={() => onSubmit({})}>Mark as done</button>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <button className="pk-btn ghost" onClick={onCancel} style={{ marginBottom: 18 }}>← Exit without saving</button>
+      <p className="pk-tag" style={{ marginBottom: 8 }}>{assignment.title}</p>
+      {attachmentBlock}
+      <div className="pk-steptrack">
+        {assignment.questions.map((_, i) => (
+          <div key={i} className={"pk-step" + (i < idx ? " done" : i === idx ? " current" : "")} />
+        ))}
+      </div>
+      <h2 style={{ fontSize: 19, marginBottom: 20 }}>{q.prompt}</h2>
+
+      {q.type === "mc" ? (
+        q.options.map((opt, i) => (
+          <div key={i} className={"pk-qopt" + (answers[q.id] === i ? " selected" : "")} onClick={() => setAnswer(i)}>
+            <div className="pk-qopt-dot" />
+            {opt}
+          </div>
+        ))
+      ) : (
+        <input className="pk-input" placeholder="Your answer" value={answers[q.id] || ""} onChange={(e) => setAnswer(e.target.value)} onPaste={(e) => e.preventDefault()} />
+      )}
+
+      <div style={{ display: "flex", gap: 10, marginTop: 26 }}>
+        {idx > 0 && <button className="pk-btn" onClick={() => setIdx((i) => i - 1)}>← Back</button>}
+        {!isLast ? (
+          <button className="pk-btn primary" onClick={() => setIdx((i) => i + 1)} disabled={answers[q.id] === undefined || answers[q.id] === ""}>Next →</button>
+        ) : (
+          <button className="pk-btn primary" onClick={() => onSubmit(answers)} disabled={answers[q.id] === undefined || answers[q.id] === ""}>Submit</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ResultsView({ result, onDone }) {
+  const { pct, results } = result;
+
+  if (pct === null) {
+    return (
+      <div>
+        <div className="pk-card" style={{ textAlign: "center", marginBottom: 26, background: "var(--mist)" }}>
+          <div style={{ fontSize: 34, fontWeight: 600, fontFamily: "'Space Grotesk',sans-serif", color: "#1D8A47" }}>Done! ✓</div>
+          <div style={{ fontSize: 13.5, color: "#5b6472", marginTop: 6 }}>Marked as complete for your teacher.</div>
+        </div>
+        <button className="pk-btn primary" onClick={onDone}>Back to homework list</button>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="pk-card" style={{ textAlign: "center", marginBottom: 26, background: "var(--mist)" }}>
+        <div style={{ fontSize: 13, color: "#5b6472", marginBottom: 6 }}>Your score</div>
+        <div style={{ fontSize: 44, fontWeight: 600, fontFamily: "'Space Grotesk',sans-serif", color: pct >= 70 ? "#1D8A47" : pct >= 40 ? "#B5680A" : "var(--danger)" }}>{pct}%</div>
+      </div>
+      {results.map((r, i) => (
+        <div className="pk-card soft" key={i} style={{ marginBottom: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+            <span style={{ fontSize: 14, fontWeight: 500 }}>{i + 1}. {r.q.prompt}</span>
+            <span className={"pk-badge " + (r.isCorrect ? "ok" : "bad")}>{r.isCorrect ? "Correct" : "Mistake"}</span>
+          </div>
+          {!r.isCorrect && (
+            <div style={{ fontSize: 13, color: "#5b6472", marginBottom: 8 }}>
+              Your answer: <b>{r.q.type === "mc" ? r.q.options[r.given] ?? "—" : r.given || "—"}</b> · Correct: <b>{r.q.type === "mc" ? r.q.options[r.q.correct] : r.q.accept[0]}</b>
+            </div>
+          )}
+          <FlipFeedback en={r.q.fbEn || "Check the grammar rule for this structure."} />
+        </div>
+      ))}
+      <button className="pk-btn primary" onClick={onDone} style={{ marginTop: 8 }}>Back to homework list</button>
+    </div>
+  );
+}
+
+/* ---------- Level test runner (anti-cheat) ---------- */
+function LevelTestRunner({ bank, seconds, onCancel, onFinish }) {
+  const QUESTION_SECONDS = seconds || 30;
+  const [questions] = useState(() => shuffle(bank || []).map((q) => {
+    const optionOrder = shuffle(q.options.map((o, i) => i));
+    return { ...q, optionOrder, options: optionOrder.map((i) => q.options[i]), correct: optionOrder.indexOf(q.correct) };
+  }));
+  const [idx, setIdx] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [selected, setSelected] = useState(null);
+  const [timeLeft, setTimeLeft] = useState(QUESTION_SECONDS);
+  const [suspicious, setSuspicious] = useState(0);
+  const [started, setStarted] = useState(false);
+  const timerRef = useRef(null);
+
+  const q = questions[idx];
+
+  const goNext = useCallback((wasCorrect) => {
+    setCorrectCount((c) => c + (wasCorrect ? 1 : 0));
+    if (idx + 1 >= questions.length) {
+      const finalCorrect = correctCount + (wasCorrect ? 1 : 0);
+      const pct = Math.round((finalCorrect / questions.length) * 100);
+      onFinish(pct, suspicious);
+    } else {
+      setIdx((i) => i + 1);
+      setSelected(null);
+      setTimeLeft(QUESTION_SECONDS);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, questions.length, correctCount, suspicious, onFinish]);
+
+  useEffect(() => {
+    if (!started) return;
+    clearInterval(timerRef.current);
+    timerRef.current = setInterval(() => {
+      setTimeLeft((t) => {
+        if (t <= 1) {
+          clearInterval(timerRef.current);
+          goNext(false);
+          return QUESTION_SECONDS;
+        }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timerRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, started]);
+
+  useEffect(() => {
+    function onVis() {
+      if (document.hidden && started) setSuspicious((s) => s + 1);
+    }
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [started]);
+
+  function choose(i) {
+    if (selected !== null) return;
+    setSelected(i);
+    clearInterval(timerRef.current);
+    setTimeout(() => goNext(i === q.correct), 450);
+  }
+
+  if (!started) {
+    return (
+      <div className="pk-card" style={{ textAlign: "center" }}>
+        <h2 style={{ fontSize: 20, marginBottom: 10 }}>English level test</h2>
+        <p style={{ fontSize: 14, color: "#5b6472", marginBottom: 20 }}>
+          {questions.length} questions, {QUESTION_SECONDS} seconds each. You can't go back — answer carefully.
+          Don't switch tabs while the test is running.
+        </p>
+        <button className="pk-btn primary" onClick={() => setStarted(true)}>Start test</button>
+        <div>
+          <button className="pk-btn ghost" onClick={onCancel} style={{ marginTop: 10 }}>Cancel</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pk-noselect" onContextMenu={(e) => e.preventDefault()}>
+      <div className="pk-timerbar">
+        <div className="pk-timerfill" style={{ width: `${(timeLeft / QUESTION_SECONDS) * 100}%` }} />
+      </div>
+      <div className="pk-steptrack">
+        {questions.map((_, i) => (
+          <div key={i} className={"pk-step" + (i < idx ? " done" : i === idx ? " current" : "")} />
+        ))}
+      </div>
+      <p className="pk-tag" style={{ marginBottom: 8 }}>Question {idx + 1} of {questions.length} · {timeLeft}s</p>
+      <h2 style={{ fontSize: 19, marginBottom: 20 }}>{q.q}</h2>
+      {q.options.map((opt, i) => {
+        let cls = "pk-qopt";
+        if (selected !== null) {
+          if (i === q.correct) cls += " correct";
+          else if (i === selected) cls += " incorrect";
+        }
+        return (
+          <div key={i} className={cls} onClick={() => choose(i)}>
+            <div className="pk-qopt-dot" />
+            {opt}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function LevelResultsView({ result, name, onDone }) {
+  return (
+    <div className="pk-card" style={{ textAlign: "center" }}>
+      {name && <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 10 }}>{name}</div>}
+      <div style={{ fontSize: 13, color: "#5b6472", marginBottom: 6 }}>Your estimated level</div>
+      <div style={{ fontSize: 44, fontWeight: 600, fontFamily: "'Space Grotesk',sans-serif", color: "var(--cobalt)" }}>{result.level}</div>
+      <div style={{ fontSize: 14, color: "#5b6472", margin: "10px 0 4px" }}>{result.pct}% correct</div>
+      {result.suspicious > 0 && (
+        <div className="pk-badge warn" style={{ marginTop: 10 }}>⚠ {result.suspicious} tab switch(es) detected — flagged for the teacher</div>
+      )}
+      <div>
+        <button className="pk-btn primary" onClick={onDone} style={{ marginTop: 20 }}>Done</button>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   ROOT
+========================================================= */
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  componentDidCatch(error, info) {
+    console.error("Profound Kids crashed:", error, info);
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="pk-shell" style={{ maxWidth: 480 }}>
+          <div className="pk-card" style={{ textAlign: "center" }}>
+            <div style={{ fontSize: 34, marginBottom: 10 }}>😕</div>
+            <h2 style={{ fontSize: 18, marginBottom: 10 }}>Something went wrong</h2>
+            <p style={{ fontSize: 13.5, color: "#5b6472", marginBottom: 18 }}>
+              Sorry about that — the app hit an unexpected error. Reloading usually fixes it. Your class and homework data is safe; it lives in the cloud, not in this browser tab.
+            </p>
+            <p style={{ fontSize: 11.5, color: "#9aa3af", marginBottom: 18, fontFamily: "monospace", wordBreak: "break-word" }}>
+              {String(this.state.error && this.state.error.message)}
+            </p>
+            <button className="pk-btn primary" onClick={() => window.location.reload()}>Reload</button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function ProfoundKids() {
+  const [role, setRole] = useState("landing");
+  return (
+    <div className="pk-root">
+      {role === "landing" && <Landing onPick={setRole} />}
+      {role === "teacher" && <TeacherArea onExit={() => setRole("landing")} />}
+      {role === "student" && <StudentArea onExit={() => setRole("landing")} />}
+      {role === "level" && <LevelStandalone onExit={() => setRole("landing")} />}
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(
+  <ErrorBoundary>
+    <ProfoundKids />
+  </ErrorBoundary>
+);
+</script>
+</body>
+</html>
