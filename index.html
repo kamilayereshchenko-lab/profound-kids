@@ -286,6 +286,8 @@ function seedAssignment() {
     id: uid(),
     title: "Present Simple vs Present Continuous",
     createdAt: Date.now(),
+    deadline: null,
+    timeLimitMin: null,
     attachments: [],
     questions: [
       {
@@ -295,6 +297,7 @@ function seedAssignment() {
         options: ["rains", "is raining", "rain", "rained"],
         correct: 1,
         fbEn: "Use Present Continuous for an action happening at the moment of speaking — signalled by 'Look!' and 'right now'.",
+        fbUk: "Використовуй Present Continuous для дії, що відбувається зараз — на це вказують слова 'Look!' і 'right now'.",
       },
       {
         id: uid(),
@@ -303,6 +306,7 @@ function seedAssignment() {
         options: ["drink", "drinks", "is drinking", "drank"],
         correct: 1,
         fbEn: "'Usually' signals a habit or routine — that's Present Simple, and with 'she' we add -s.",
+        fbUk: "'Usually' вказує на звичку чи рутину — це Present Simple, а з 'she' додаємо -s.",
       },
       {
         id: uid(),
@@ -310,6 +314,7 @@ function seedAssignment() {
         prompt: "My brother never ___ (eat) vegetables.",
         accept: ["eats"],
         fbEn: "'Never' is a frequency adverb for routines → Present Simple with -s for 'he/she/it'.",
+        fbUk: "'Never' — прислівник частотності для рутинних дій → Present Simple з -s для 'he/she/it'.",
       },
       {
         id: uid(),
@@ -317,6 +322,7 @@ function seedAssignment() {
         prompt: "Be quiet, the baby ___ (sleep).",
         accept: ["is sleeping"],
         fbEn: "The baby is sleeping right now — a temporary action in progress needs Present Continuous.",
+        fbUk: "Дитина спить прямо зараз — тимчасова дія в процесі потребує Present Continuous.",
       },
     ],
   };
@@ -430,10 +436,15 @@ function levelFromScore(pct) {
 }
 
 /* ---------- small shared components ---------- */
-function FlipFeedback({ en }) {
+function FlipFeedback({ en, uk }) {
+  const [flipped, setFlipped] = useState(false);
   return (
-    <div className="pk-flipface front" style={{ position: "static" }}>
-      {en}
+    <div className="pk-flipcard" onClick={() => setFlipped((f) => !f)} style={{ cursor: "pointer" }}>
+      <div className={"pk-flipinner" + (flipped ? " flipped" : "")}>
+        <div className="pk-flipface front">{en || "No explanation provided."}</div>
+        <div className="pk-flipface back">{uk || "Пояснення українською не додано."}</div>
+      </div>
+      <span className="pk-fliptoggle">Tap to flip EN ⇄ UK</span>
     </div>
   );
 }
@@ -491,7 +502,7 @@ function AgeGate({ askName, initialName, onSubmit, onCancel }) {
           disabled={(askName && !name.trim()) || !ageGroup}
           onClick={() => onSubmit(name.trim(), ageGroup)}
         >
-          Start test
+          Continue
         </button>
         <button className="pk-btn ghost" onClick={onCancel}>Cancel</button>
       </div>
@@ -591,8 +602,11 @@ function TeacherArea({ onExit }) {
   const [nameInput, setNameInput] = useState("");
   const [view, setView] = useState("dashboard");
   const [activeStudent, setActiveStudent] = useState(null);
+  const [analyticsAssignment, setAnalyticsAssignment] = useState(null);
 
   const [draftTitle, setDraftTitle] = useState("");
+  const [draftDeadline, setDraftDeadline] = useState("");
+  const [draftTimeLimit, setDraftTimeLimit] = useState("");
   const [draftQuestions, setDraftQuestions] = useState([]);
   const [draftAttachments, setDraftAttachments] = useState([]);
   const [fileError, setFileError] = useState("");
@@ -715,6 +729,8 @@ function TeacherArea({ onExit }) {
 
   function startNewAssignment() {
     setDraftTitle("");
+    setDraftDeadline("");
+    setDraftTimeLimit("");
     setDraftQuestions([]);
     setDraftAttachments([]);
     setFileError("");
@@ -731,6 +747,14 @@ function TeacherArea({ onExit }) {
       updatedStudents[sid] = { ...s, submissions };
     }
     const updated = { ...classData, assignments: updatedAssignments, students: updatedStudents };
+    setClassData(updated);
+    await storageSet("pk-class-" + classCode, updated);
+    if (analyticsAssignment?.id === id) setAnalyticsAssignment(null);
+  }
+
+  async function duplicateAssignment(a) {
+    const copy = { ...a, id: uid(), title: a.title + " (copy)", createdAt: Date.now(), deadline: null, questions: a.questions.map((q) => ({ ...q })) };
+    const updated = { ...classData, assignments: [...classData.assignments, copy] };
     setClassData(updated);
     await storageSet("pk-class-" + classCode, updated);
   }
@@ -764,8 +788,8 @@ function TeacherArea({ onExit }) {
     setDraftQuestions((qs) => [
       ...qs,
       type === "mc"
-        ? { id: uid(), type: "mc", prompt: "", options: ["", "", "", ""], correct: 0, fbEn: "" }
-        : { id: uid(), type: "fill", prompt: "", accept: [""], fbEn: "" },
+        ? { id: uid(), type: "mc", prompt: "", options: ["", "", "", ""], correct: 0, fbEn: "", fbUk: "" }
+        : { id: uid(), type: "fill", prompt: "", accept: [""], fbEn: "", fbUk: "" },
     ]);
   }
   function updateQuestion(id, patch) {
@@ -781,6 +805,8 @@ function TeacherArea({ onExit }) {
       id: uid(),
       title: draftTitle.trim(),
       createdAt: Date.now(),
+      deadline: draftDeadline.trim() || null,
+      timeLimitMin: draftTimeLimit.trim() ? (parseInt(draftTimeLimit, 10) || null) : null,
       questions: draftQuestions,
       attachments: draftAttachments,
     };
@@ -908,19 +934,59 @@ function TeacherArea({ onExit }) {
           {classData.assignments.length === 0 && <div className="pk-empty">No assignments yet.</div>}
           {classData.assignments.map((a) => {
             const done = students.filter((s) => s.submissions?.[a.id]).length;
+            const notStarted = students.filter((s) => !s.submissions?.[a.id]).map((s) => s.name);
+            const overdue = a.deadline && new Date(a.deadline) < new Date();
             return (
-              <div className="pk-list-row" key={a.id}>
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: 14.5 }}>{a.title}</div>
-                  <div style={{ fontSize: 12.5, color: "#5b6472" }}>{a.questions.length} questions</div>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span className="pk-badge blue">{done}/{students.length || 0} done</span>
-                  <button className="pk-btn ghost" style={{ padding: "4px 10px", fontSize: 12 }} onClick={() => deleteAssignment(a.id, a.title)}>Delete</button>
+              <div className="pk-list-row" key={a.id} style={{ flexDirection: "column", alignItems: "stretch" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 14.5 }}>{a.title}</div>
+                    <div style={{ fontSize: 12.5, color: "#5b6472" }}>
+                      {a.questions.length} questions{a.deadline ? ` · due ${a.deadline}` : ""}{a.timeLimitMin ? ` · ${a.timeLimitMin} min limit` : ""}
+                    </div>
+                    {notStarted.length > 0 && (
+                      <div style={{ fontSize: 11.5, color: "#5b6472", marginTop: 2 }}>Not started: {notStarted.join(", ")}</div>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+                    {overdue && <span className="pk-badge bad">overdue</span>}
+                    <span className="pk-badge blue">{done}/{students.length || 0} done</span>
+                    <button className="pk-btn ghost" style={{ padding: "4px 10px", fontSize: 12 }} onClick={() => duplicateAssignment(a)}>Duplicate</button>
+                    <button className="pk-btn ghost" style={{ padding: "4px 10px", fontSize: 12 }} onClick={() => setAnalyticsAssignment(a)}>Analytics</button>
+                    <button className="pk-btn ghost" style={{ padding: "4px 10px", fontSize: 12 }} onClick={() => deleteAssignment(a.id, a.title)}>Delete</button>
+                  </div>
                 </div>
               </div>
             );
           })}
+
+          {analyticsAssignment && (() => {
+            const a = analyticsAssignment;
+            const stats = a.questions.map((q) => ({ id: q.id, prompt: q.prompt, correct: 0, total: 0 }));
+            students.forEach((s) => {
+              const details = s.submissions?.[a.id]?.details || [];
+              details.forEach((d) => {
+                const stat = stats.find((x) => x.id === d.qid);
+                if (stat) { stat.total++; if (d.correct) stat.correct++; }
+              });
+            });
+            const analyzed = stats.filter((s) => s.total > 0).sort((x, y) => x.correct / x.total - y.correct / y.total);
+            return (
+              <div className="pk-card" style={{ marginTop: 14, marginBottom: 14 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                  <h3 style={{ fontSize: 16 }}>Class weak spots — {a.title}</h3>
+                  <span className="pk-btn ghost" style={{ padding: "4px 10px", fontSize: 12 }} onClick={() => setAnalyticsAssignment(null)}>Close</span>
+                </div>
+                {analyzed.length === 0 && <div className="pk-empty">No submissions yet for this assignment.</div>}
+                {analyzed.map((s) => (
+                  <div className="pk-list-row" key={s.id}>
+                    <div style={{ fontSize: 13.5, maxWidth: "70%" }}>{s.prompt}</div>
+                    <span className={"pk-badge " + (s.correct / s.total < 0.5 ? "bad" : "ok")}>{s.correct}/{s.total} correct</span>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
 
           <h2 style={{ fontSize: 18, margin: "32px 0 14px" }}>Students ({students.length})</h2>
           {students.length === 0 && <div className="pk-empty">No one has joined with code {classCode} yet.</div>}
@@ -949,6 +1015,16 @@ function TeacherArea({ onExit }) {
             <label className="pk-label">Assignment title</label>
             <input className="pk-input" value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} placeholder="e.g. Past Simple — irregular verbs" />
           </div>
+          <div style={{ display: "flex", gap: 14, marginBottom: 4 }}>
+            <div className="pk-field" style={{ flex: 1 }}>
+              <label className="pk-label">Deadline (optional)</label>
+              <input className="pk-input" value={draftDeadline} onChange={(e) => setDraftDeadline(e.target.value)} placeholder="e.g. 2026-09-01" />
+            </div>
+            <div className="pk-field" style={{ flex: 1 }}>
+              <label className="pk-label">Time limit, min (optional)</label>
+              <input className="pk-input" value={draftTimeLimit} onChange={(e) => setDraftTimeLimit(e.target.value)} placeholder="e.g. 15" />
+            </div>
+          </div>
 
           {draftQuestions.map((q, idx) => (
             <div className="pk-card soft" key={q.id} style={{ marginBottom: 14 }}>
@@ -975,8 +1051,11 @@ function TeacherArea({ onExit }) {
                   <input className="pk-input" placeholder="Correct answer" value={q.accept[0] || ""} onChange={(e) => updateQuestion(q.id, { accept: [e.target.value] })} />
                 </div>
               )}
+              <div style={{ marginBottom: 8 }}>
+                <input className="pk-input" placeholder="Feedback — English" value={q.fbEn} onChange={(e) => updateQuestion(q.id, { fbEn: e.target.value })} />
+              </div>
               <div>
-                <input className="pk-input" placeholder="Feedback" value={q.fbEn} onChange={(e) => updateQuestion(q.id, { fbEn: e.target.value })} />
+                <input className="pk-input" placeholder="Feedback — Ukrainian (shown on flip)" value={q.fbUk || ""} onChange={(e) => updateQuestion(q.id, { fbUk: e.target.value })} />
               </div>
             </div>
           ))}
@@ -1183,7 +1262,7 @@ function StudentArea({ onExit }) {
     const a = activeAssignment;
     let submission;
     if (a.questions.length === 0) {
-      submission = { pct: null, completedAt: Date.now() };
+      submission = { pct: null, completedAt: Date.now(), details: [] };
       setLastResult({ pct: null, results: [] });
     } else {
       let correctCount = 0;
@@ -1195,11 +1274,18 @@ function StudentArea({ onExit }) {
         return { q, isCorrect, given: answers[q.id] };
       });
       const pct = Math.round((correctCount / a.questions.length) * 100);
-      submission = { pct, completedAt: Date.now() };
+      submission = { pct, completedAt: Date.now(), details: results.map((r) => ({ qid: r.q.id, correct: r.isCorrect })) };
       setLastResult({ pct, results });
     }
     const student = classData.students[studentId];
-    const updatedStudent = { ...student, submissions: { ...student.submissions, [a.id]: submission } };
+    const today = new Date().toDateString();
+    const prevStreak = student.streak || { count: 0, lastDate: null };
+    let streak = prevStreak;
+    if (prevStreak.lastDate !== today) {
+      const yesterday = new Date(Date.now() - 86400000).toDateString();
+      streak = { count: prevStreak.lastDate === yesterday ? prevStreak.count + 1 : 1, lastDate: today };
+    }
+    const updatedStudent = { ...student, streak, submissions: { ...student.submissions, [a.id]: submission } };
     const updated = { ...classData, students: { ...classData.students, [studentId]: updatedStudent } };
     setClassData(updated);
     await storageSet("pk-class-" + code, updated);
@@ -1297,45 +1383,91 @@ function StudentArea({ onExit }) {
         </div>
       </div>
 
-      {view === "home" && (
-        <>
-          <p className="pk-tag" style={{ marginBottom: 4 }}>{classData.className}</p>
-          <h1 style={{ fontSize: 26, marginBottom: 24 }}>Hi, {student.name}! Ready to shine? ⭐</h1>
+      {view === "home" && (() => {
+        const streak = student.streak || { count: 0 };
+        const subs = Object.values(student.submissions || {});
+        const doneCount = subs.length;
+        const hasPerfect = subs.some((s) => s.pct === 100);
+        const badges = [];
+        if (hasPerfect) badges.push("🌟 No mistakes");
+        if (doneCount >= 5) badges.push("📚 5 assignments done");
+        if (streak.count >= 7) badges.push("🔥 7-day streak");
 
-          <div className="pk-card" style={{ marginBottom: 28, display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--mist)", border: "1.5px solid var(--ink)" }}>
-            <div>
-              <div style={{ fontWeight: 600, fontSize: 15 }}>Check your level</div>
-              <div style={{ fontSize: 12.5, color: "#5b6472" }}>Timed questions matched to your age (6–17)</div>
-            </div>
-            <button className="pk-btn primary" onClick={() => setView("levelGate")}>Start test</button>
-          </div>
+        const allStudents = Object.values(classData.students || {});
+        const leaderboard = allStudents
+          .map((s) => {
+            const sSubs = Object.values(s.submissions || {}).filter((x) => x.pct !== null);
+            const points = sSubs.reduce((sum, x) => sum + Math.round(x.pct / 10), 0) + (s.streak?.count || 0) * 2;
+            return { id: s.id, name: s.name, points, done: sSubs.length, streak: s.streak?.count || 0 };
+          })
+          .sort((a, b) => b.points - a.points);
 
-          <h2 style={{ fontSize: 18, marginBottom: 14 }}>Homework</h2>
-          {classData.assignments.map((a) => {
-            const sub = student.submissions?.[a.id];
-            const parts = [];
-            if (a.questions.length > 0) parts.push(`${a.questions.length} question${a.questions.length > 1 ? "s" : ""}`);
-            if ((a.attachments || []).length > 0) parts.push(`${a.attachments.length} file${a.attachments.length > 1 ? "s" : ""}`);
-            return (
-              <div className="pk-list-row" key={a.id}>
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: 14.5 }}>{a.title}</div>
-                  <div style={{ fontSize: 12.5, color: "#5b6472" }}>{parts.join(" · ") || "Homework"}</div>
-                </div>
-                {sub ? (
-                  sub.pct === null ? (
-                    <span className="pk-badge ok">Done ✓</span>
-                  ) : (
-                    <span className={"pk-badge " + (sub.pct >= 70 ? "ok" : sub.pct >= 40 ? "warn" : "bad")}>{sub.pct}% ✓</span>
-                  )
-                ) : (
-                  <button className="pk-btn" onClick={() => { setActiveAssignment(a); setView("taking"); }}>Start</button>
-                )}
+        return (
+          <>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10, marginBottom: 4 }}>
+              <div>
+                <p className="pk-tag" style={{ marginBottom: 4 }}>{classData.className}</p>
+                <h1 style={{ fontSize: 26, margin: 0 }}>Hi, {student.name}! Ready to shine? ⭐</h1>
               </div>
-            );
-          })}
-        </>
-      )}
+              {streak.count > 0 && <span className="pk-badge blue">🔥 {streak.count} day streak</span>}
+            </div>
+            {badges.length > 0 && (
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "14px 0" }}>
+                {badges.map((b) => <span key={b} className="pk-badge ok">{b}</span>)}
+              </div>
+            )}
+
+            <div className="pk-card" style={{ margin: "24px 0 28px", display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--mist)", border: "1.5px solid var(--ink)" }}>
+              <div>
+                <div style={{ fontWeight: 600, fontSize: 15 }}>Check your level</div>
+                <div style={{ fontSize: 12.5, color: "#5b6472" }}>Timed questions matched to your age (6–17)</div>
+              </div>
+              <button className="pk-btn primary" onClick={() => setView("levelGate")}>Start test</button>
+            </div>
+
+            <h2 style={{ fontSize: 18, marginBottom: 14 }}>Homework</h2>
+            {classData.assignments.map((a) => {
+              const sub = student.submissions?.[a.id];
+              const overdue = a.deadline && new Date(a.deadline) < new Date() && !sub;
+              const parts = [];
+              if (a.questions.length > 0) parts.push(`${a.questions.length} question${a.questions.length > 1 ? "s" : ""}`);
+              if ((a.attachments || []).length > 0) parts.push(`${a.attachments.length} file${a.attachments.length > 1 ? "s" : ""}`);
+              if (a.deadline) parts.push(`due ${a.deadline}`);
+              return (
+                <div className="pk-list-row" key={a.id}>
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 14.5 }}>{a.title}</div>
+                    <div style={{ fontSize: 12.5, color: "#5b6472" }}>{parts.join(" · ") || "Homework"}</div>
+                  </div>
+                  {sub ? (
+                    sub.pct === null ? (
+                      <span className="pk-badge ok">Done ✓</span>
+                    ) : (
+                      <span className={"pk-badge " + (sub.pct >= 70 ? "ok" : sub.pct >= 40 ? "warn" : "bad")}>{sub.pct}% ✓</span>
+                    )
+                  ) : overdue ? (
+                    <span className="pk-badge bad">overdue</span>
+                  ) : (
+                    <button className="pk-btn" onClick={() => { setActiveAssignment(a); setView("taking"); }}>Start</button>
+                  )}
+                </div>
+              );
+            })}
+
+            <h2 style={{ fontSize: 18, margin: "32px 0 14px" }}>Class leaderboard</h2>
+            {leaderboard.length === 0 && <div className="pk-empty">No leaderboard results yet.</div>}
+            {leaderboard.map((b, i) => (
+              <div className="pk-list-row" key={b.id}>
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: 14.5 }}>{i + 1}. {b.name}{b.id === studentId ? " (you)" : ""}</div>
+                  <div style={{ fontSize: 12.5, color: "#5b6472" }}>{b.done} assignments · 🔥 {b.streak}</div>
+                </div>
+                <span className="pk-badge blue">{b.points} points</span>
+              </div>
+            ))}
+          </>
+        );
+      })()}
 
       {view === "taking" && activeAssignment && (
         <AssignmentRunner assignment={activeAssignment} onCancel={() => setView("home")} onSubmit={submitAssignment} />
@@ -1370,12 +1502,51 @@ function StudentArea({ onExit }) {
 
 /* ---------- Assignment runner ---------- */
 function AssignmentRunner({ assignment, onCancel, onSubmit }) {
+  const [stage, setStage] = useState("pledge"); // "pledge" | "quiz"
+  const [pledged, setPledged] = useState(false);
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState({});
   const attachments = assignment.attachments || [];
   const hasQuestions = assignment.questions.length > 0;
-  const q = hasQuestions ? assignment.questions[idx] : null;
-  const isLast = hasQuestions && idx === assignment.questions.length - 1;
+  const timeLimitSec = assignment.timeLimitMin ? assignment.timeLimitMin * 60 : null;
+  const [timeLeft, setTimeLeft] = useState(timeLimitSec);
+  const timerRef = useRef(null);
+
+  // Shuffle question order and MC option order once per attempt — makes it
+  // harder for students to compare answers with each other.
+  const [questions] = useState(() =>
+    shuffle(assignment.questions).map((q) => {
+      if (q.type !== "mc") return q;
+      const order = shuffle(q.options.map((_, i) => i));
+      return { ...q, options: order.map((i) => q.options[i]), correct: order.indexOf(q.correct) };
+    })
+  );
+  const q = hasQuestions ? questions[idx] : null;
+  const isLast = hasQuestions && idx === questions.length - 1;
+  const answersRef = useRef(answers);
+  answersRef.current = answers;
+
+  function doSubmit(finalAnswers) {
+    clearInterval(timerRef.current);
+    onSubmit(finalAnswers);
+  }
+
+  useEffect(() => {
+    if (stage !== "quiz" || timeLimitSec == null) return;
+    clearInterval(timerRef.current);
+    timerRef.current = setInterval(() => {
+      setTimeLeft((t) => {
+        if (t <= 1) {
+          clearInterval(timerRef.current);
+          doSubmit(answersRef.current);
+          return 0;
+        }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timerRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage]);
 
   function setAnswer(val) {
     setAnswers((a) => ({ ...a, [q.id]: val }));
@@ -1396,25 +1567,53 @@ function AssignmentRunner({ assignment, onCancel, onSubmit }) {
     </div>
   );
 
+  if (stage === "pledge") {
+    return (
+      <div className="pk-card" style={{ maxWidth: 460 }}>
+        <button className="pk-btn ghost" onClick={onCancel} style={{ marginBottom: 18, padding: "4px 10px", fontSize: 12 }}>← Exit</button>
+        <h2 style={{ fontSize: 19, marginBottom: 6 }}>{assignment.title}</h2>
+        <p style={{ fontSize: 13, color: "#5b6472", marginBottom: 16 }}>
+          {hasQuestions ? `${questions.length} questions` : "Attached files"}
+          {timeLimitSec ? ` · time limit: ${assignment.timeLimitMin} min` : ""}
+        </p>
+        {hasQuestions && (
+          <p style={{ fontSize: 13, color: "#5b6472", marginBottom: 16 }}>
+            Questions and options are shuffled just for you, and you can't go back once you move on — answer carefully the first time.
+          </p>
+        )}
+        <label style={{ display: "flex", alignItems: "flex-start", gap: 10, fontSize: 14, cursor: "pointer", marginBottom: 18 }}>
+          <input type="checkbox" checked={pledged} onChange={(e) => setPledged(e.target.checked)} style={{ marginTop: 3 }} />
+          <span>I am doing this assignment on my own, without outside help.</span>
+        </label>
+        <button className="pk-btn primary" disabled={!pledged} onClick={() => setStage("quiz")}>Start assignment</button>
+      </div>
+    );
+  }
+
   if (!hasQuestions) {
     return (
       <div>
-        <button className="pk-btn ghost" onClick={onCancel} style={{ marginBottom: 18 }}>← Exit</button>
         <p className="pk-tag" style={{ marginBottom: 8 }}>{assignment.title}</p>
         <h2 style={{ fontSize: 19, marginBottom: 16 }}>Open or download your homework below.</h2>
         {attachmentBlock}
-        <button className="pk-btn primary" onClick={() => onSubmit({})}>Mark as done</button>
+        <button className="pk-btn primary" onClick={() => doSubmit({})}>Mark as done</button>
       </div>
     );
   }
 
   return (
     <div>
-      <button className="pk-btn ghost" onClick={onCancel} style={{ marginBottom: 18 }}>← Exit without saving</button>
-      <p className="pk-tag" style={{ marginBottom: 8 }}>{assignment.title}</p>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+        <p className="pk-tag" style={{ margin: 0 }}>{assignment.title}</p>
+        {timeLimitSec != null && (
+          <span className="pk-badge" style={{ background: timeLeft <= 30 ? "#FBEAE6" : "var(--ice)", color: timeLeft <= 30 ? "var(--danger)" : "var(--cobalt)" }}>
+            {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, "0")}
+          </span>
+        )}
+      </div>
       {attachmentBlock}
       <div className="pk-steptrack">
-        {assignment.questions.map((_, i) => (
+        {questions.map((_, i) => (
           <div key={i} className={"pk-step" + (i < idx ? " done" : i === idx ? " current" : "")} />
         ))}
       </div>
@@ -1432,11 +1631,10 @@ function AssignmentRunner({ assignment, onCancel, onSubmit }) {
       )}
 
       <div style={{ display: "flex", gap: 10, marginTop: 26 }}>
-        {idx > 0 && <button className="pk-btn" onClick={() => setIdx((i) => i - 1)}>← Back</button>}
         {!isLast ? (
           <button className="pk-btn primary" onClick={() => setIdx((i) => i + 1)} disabled={answers[q.id] === undefined || answers[q.id] === ""}>Next →</button>
         ) : (
-          <button className="pk-btn primary" onClick={() => onSubmit(answers)} disabled={answers[q.id] === undefined || answers[q.id] === ""}>Submit</button>
+          <button className="pk-btn primary" onClick={() => doSubmit(answers)} disabled={answers[q.id] === undefined || answers[q.id] === ""}>Submit</button>
         )}
       </div>
     </div>
@@ -1475,7 +1673,7 @@ function ResultsView({ result, onDone }) {
               Your answer: <b>{r.q.type === "mc" ? r.q.options[r.given] ?? "—" : r.given || "—"}</b> · Correct: <b>{r.q.type === "mc" ? r.q.options[r.q.correct] : r.q.accept[0]}</b>
             </div>
           )}
-          <FlipFeedback en={r.q.fbEn || "Check the grammar rule for this structure."} />
+          <FlipFeedback en={r.q.fbEn || "Check the grammar rule for this structure."} uk={r.q.fbUk} />
         </div>
       ))}
       <button className="pk-btn primary" onClick={onDone} style={{ marginTop: 8 }}>Back to homework list</button>
